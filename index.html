@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Countdown Timer</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Segoe UI',sans-serif;
+}
+
+body{
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  transition:0.3s;
+  background:#0f2027;
+  color:#fff;
+}
+
+body.light{
+  background:#f5f5f5;
+  color:#111;
+}
+
+/* Themes */
+body.blue{ background:#0f2027; }
+body.purple{ background:#2c003e; }
+body.neon{ background:#000; color:#0f0; }
+
+.container{
+  width:95%;
+  max-width:900px;
+  padding:20px;
+}
+
+h1{
+  text-align:center;
+  margin-bottom:20px;
+}
+
+.controls{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  justify-content:center;
+}
+
+input,select,button{
+  padding:10px;
+  border:none;
+  border-radius:10px;
+}
+
+button{
+  background:#00c6ff;
+  color:#fff;
+  cursor:pointer;
+}
+
+.timers{
+  margin-top:20px;
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
+
+.timer{
+  padding:15px;
+  border-radius:15px;
+  background:rgba(255,255,255,0.08);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+.time-box{
+  display:flex;
+  gap:10px;
+}
+
+.box{
+  text-align:center;
+}
+
+.box h2{
+  font-size:1.5rem;
+}
+
+.actions button{
+  background:red;
+}
+
+/* Responsive */
+@media(max-width:600px){
+  .timer{
+    flex-direction:column;
+    gap:10px;
+  }
+}
+</style>
+</head>
+
+<body class="blue">
+
+<div class="container">
+  <h1>Advanced Countdown Timer</h1>
+
+  <div class="controls">
+    <input type="datetime-local" id="dateInput">
+    <button onclick="addTimer()">Add Timer</button>
+
+    <button onclick="toggleMode()">🌙 Mode</button>
+
+    <select onchange="changeTheme(this.value)">
+      <option value="blue">Blue</option>
+      <option value="purple">Purple</option>
+      <option value="neon">Neon</option>
+    </select>
+  </div>
+
+  <div class="timers" id="timers"></div>
+</div>
+
+<audio id="alarm" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+
+<script>
+let timers = JSON.parse(localStorage.getItem("timers")) || [];
+
+function save(){
+  localStorage.setItem("timers", JSON.stringify(timers));
+}
+
+function addTimer(){
+  const input = document.getElementById("dateInput").value;
+  if(!input) return alert("Select date");
+
+  timers.push({
+    id:Date.now(),
+    target:new Date(input).getTime()
+  });
+
+  save();
+  render();
+}
+
+function deleteTimer(id){
+  timers = timers.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function render(){
+  const container = document.getElementById("timers");
+  container.innerHTML = "";
+
+  timers.forEach(t => {
+    const div = document.createElement("div");
+    div.className = "timer";
+    div.id = t.id;
+
+    div.innerHTML = `
+      <div class="time-box">
+        <div class="box"><h2 id="d${t.id}">00</h2><p>D</p></div>
+        <div class="box"><h2 id="h${t.id}">00</h2><p>H</p></div>
+        <div class="box"><h2 id="m${t.id}">00</h2><p>M</p></div>
+        <div class="box"><h2 id="s${t.id}">00</h2><p>S</p></div>
+      </div>
+      <div class="actions">
+        <button onclick="deleteTimer(${t.id})">Delete</button>
+      </div>
+    `;
+
+    container.appendChild(div);
+  });
+}
+
+function update(){
+  const now = new Date().getTime();
+
+  timers.forEach(t=>{
+    const diff = t.target - now;
+
+    if(diff <= 0){
+      document.getElementById("alarm").play();
+      deleteTimer(t.id);
+      return;
+    }
+
+    const d = Math.floor(diff/(1000*60*60*24));
+    const h = Math.floor((diff/(1000*60*60))%24);
+    const m = Math.floor((diff/(1000*60))%60);
+    const s = Math.floor((diff/1000)%60);
+
+    document.getElementById("d"+t.id).innerText = d;
+    document.getElementById("h"+t.id).innerText = h;
+    document.getElementById("m"+t.id).innerText = m;
+    document.getElementById("s"+t.id).innerText = s;
+  });
+}
+
+function toggleMode(){
+  document.body.classList.toggle("light");
+}
+
+function changeTheme(theme){
+  document.body.className = theme;
+}
+
+setInterval(update,1000);
+
+render();
+</script>
+
+</body>
+</html>
